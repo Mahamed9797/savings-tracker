@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Spend">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="robots" content="noindex">
+<title>Savings Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one phone-width column, a pay-cycle ledger. Hero number on top, thumb-reach controls, bottom tabs. */
+:root{
+  --bg:#eef1ee; --card:#fbfcfb; --ink:#14211c; --muted:#5d6b64; --line:#d5dcd7;
+  --accent:#0c6b4e; --accent-ink:#ffffff; --accent-soft:#d9ece4;
+  --warn:#a86400; --warn-soft:#f6e7c8; --bad:#b3261e; --bad-soft:#f7dcd9;
+  --display:"Bricolage Grotesque","Trebuchet MS",sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1613; --card:#17201c; --ink:#e8efea; --muted:#96a59d; --line:#2a3731;
+    --accent:#4fc79b; --accent-ink:#06241a; --accent-soft:#1c3a30;
+    --warn:#e6ae4c; --warn-soft:#3a2e14; --bad:#f08a80; --bad-soft:#40201d;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1613; --card:#17201c; --ink:#e8efea; --muted:#96a59d; --line:#2a3731;
+  --accent:#4fc79b; --accent-ink:#06241a; --accent-soft:#1c3a30;
+  --warn:#e6ae4c; --warn-soft:#3a2e14; --bad:#f08a80; --bad-soft:#40201d;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45;display:flex;flex-direction:column;-webkit-text-size-adjust:100%;padding-top:env(safe-area-inset-top)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.wrap{max-width:520px;margin:0 auto;padding:16px 16px 28px;display:flex;flex-direction:column;gap:14px}
+section[hidden]{display:none}
+h1,h2{font-family:var(--display);margin:0;text-wrap:balance}
+h1{font-size:15px;font-weight:500;color:var(--muted);letter-spacing:.01em}
+h2{font-size:19px;font-weight:700}
+.topline{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.sync{font-size:12px;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.hero .big{font-family:var(--display);font-weight:700;font-size:56px;line-height:1;letter-spacing:-.02em}
+.hero .big.neg{color:var(--bad)}
+.hero p{margin:0;color:var(--muted);font-size:14px}
+.amountrow{display:flex;align-items:center;gap:8px;border-bottom:2px solid var(--ink);padding-bottom:4px}
+.amountrow span{font-family:var(--display);font-size:30px;font-weight:700}
+#amt{flex:1;min-width:0;border:0;background:transparent;font-family:var(--display);font-size:34px;font-weight:700;padding:4px 0;outline:none}
+#amt::placeholder{color:var(--line)}
+.sub{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#note{flex:1;min-width:140px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:9px 12px;font-size:16px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:9px 12px;font-size:14px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.chip{border:1px solid var(--accent);background:var(--accent-soft);color:var(--ink);border-radius:12px;padding:14px 6px;font-weight:600;font-size:14px;display:flex;flex-direction:column;gap:2px;align-items:center}
+.chip small{font-weight:400;font-size:11px;color:var(--muted)}
+.chip:active{background:var(--accent);color:var(--accent-ink)}
+[hidden]{display:none!important}
+.note{margin:0;padding:10px 12px;border-radius:10px;background:var(--warn-soft);color:var(--ink);font-size:14px;font-weight:500;border-left:4px solid var(--warn)}
+.note.bad{background:var(--bad-soft);border-left-color:var(--bad)}
+.authform{display:flex;flex-direction:column;gap:12px}
+.field.wide input{width:100%}
+.primary{border:0;background:var(--accent);color:var(--accent-ink);border-radius:12px;padding:14px;font-weight:600;font-size:16px}
+.primary:disabled{opacity:.6}
+.hint{font-size:13px;color:var(--muted);margin:0}
+.list{display:flex;flex-direction:column}
+.row{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row .grow{flex:1;min-width:0}
+.row .name{font-weight:500;overflow-wrap:anywhere}
+.row .meta{font-size:12px;color:var(--muted)}
+.row .amt{font-weight:600}
+.x{border:0;background:transparent;color:var(--muted);font-size:13px;padding:6px 8px;border-radius:8px;text-decoration:underline}
+.empty{color:var(--muted);font-size:14px;margin:0}
+.ringrow{display:flex;gap:16px;align-items:center}
+.ring{flex:none;width:112px;height:112px;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .lab{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--display);font-weight:700;font-size:22px}
+.ring .lab small{font-family:var(--body);font-weight:400;font-size:11px;color:var(--muted)}
+.kv{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.kv div{display:flex;justify-content:space-between;gap:12px}
+.kv .tot{border-top:1px solid var(--line);padding-top:6px;font-weight:600}
+.pill{display:inline-block;font-size:12px;font-weight:600;border-radius:99px;padding:3px 9px;background:var(--accent-soft);color:var(--ink);white-space:nowrap}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)}
+.pill.mute{background:transparent;border:1px solid var(--line);color:var(--muted)}
+.bar{display:flex;flex-direction:column;gap:5px}
+.bar .lbl{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.track{position:relative;height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+.fill{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--accent)}
+.fill.warn{background:var(--warn)} .fill.bad{background:var(--bad)}
+.pace{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.trackwrap{position:relative}
+.weeks{display:flex;align-items:flex-end;gap:10px;height:120px;border-bottom:1px solid var(--line);position:relative}
+.weeks .wk{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%}
+.weeks .col{width:100%;border-radius:6px 6px 0 0;background:var(--accent);min-height:2px}
+.weeks .col.bad{background:var(--bad)} .weeks .col.future{background:var(--line)}
+.weeks .v{font-size:12px;font-weight:600}
+.wklabels{display:flex;gap:10px;font-size:11px;color:var(--muted)}
+.wklabels span{flex:1;text-align:center}
+.allow{position:absolute;left:0;right:0;border-top:2px dashed var(--muted)}
+.tick{flex:none;width:30px;height:30px;border-radius:9px;border:2px solid var(--accent);background:transparent;color:var(--accent-ink);font-weight:700;line-height:1}
+.tick[aria-pressed="true"]{background:var(--accent)}
+.rowbtn{border:0;background:transparent;text-align:left;padding:0;flex:1;min-width:0}
+.edit{display:flex;gap:10px;flex-wrap:wrap;padding:0 0 12px 40px}
+.field{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+.field input,.field select{width:110px;border:1px solid var(--line);border-radius:9px;background:var(--bg);padding:8px 10px;font-size:16px;color:var(--ink)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.grid2 .field input,.grid2 .field select{width:100%}
+.cut{border-top:1px solid var(--line);padding:14px 0;display:flex;flex-direction:column;gap:6px}
+.cut:first-child{border-top:0;padding-top:0}
+.cut .head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.cut h3{margin:0;font-size:15px;font-weight:600}
+.cut p{margin:0;font-size:14px;color:var(--muted)}
+.cut p b{color:var(--ink);font-weight:600}
+.cut a{color:var(--accent);font-size:13px}
+.switch{flex:none;border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:7px 12px;font-size:13px;font-weight:600;white-space:nowrap}
+.switch[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+nav{flex:none;border-top:1px solid var(--line);background:var(--card);padding-bottom:env(safe-area-inset-bottom)}
+nav div{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+nav a{padding:12px 4px 14px;text-align:center;text-decoration:none;color:var(--muted);font-size:13px;font-weight:500;border-top:3px solid transparent;margin-top:-1px}
+nav a[aria-current="page"]{color:var(--ink);border-top-color:var(--accent);font-weight:600}
+#toast{position:fixed;left:16px;right:16px;bottom:74px;max-width:488px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px;transition:opacity .2s}
+#toast[hidden]{display:none}
+#toast button{border:0;background:transparent;color:var(--bg);font-weight:600;text-decoration:underline;padding:4px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<section id="auth" hidden><div class="wrap"><div class="card">
+  <h2 id="auth-title">Sign in</h2>
+  <p class="note" id="auth-msg" hidden></p>
+  <form id="auth-form" class="authform" novalidate>
+    <label class="field wide" id="f-email">Email<input id="a-email" type="email" autocomplete="username" inputmode="email" autocapitalize="off"></label>
+    <label class="field wide" id="f-pass">Password<input id="a-pass" type="password" autocomplete="current-password"></label>
+    <button class="primary" id="auth-go" type="submit">Sign in</button>
+  </form>
+  <div class="sub" id="auth-alt"></div>
+</div></div></section>
+<div class="wrap" id="app" hidden>
+  <div class="topline"><h1 id="cyc">Pay week</h1><span class="sync" id="sync">Starting</span></div>
+
+  <section id="v-log">
+    <div class="wrap" style="padding:0">
+      <div class="card hero">
+        <div><div class="big num" id="today-left">£0</div></div>
+        <p id="today-sub"></p>
+      </div>
+      <div class="card">
+        <label class="amountrow" for="amt"><span>£</span><input id="amt" type="text" inputmode="decimal" placeholder="0.00" autocomplete="off" aria-label="Amount spent"></label>
+        <div class="sub">
+          <input id="note" type="text" placeholder="Note (optional)" maxlength="60" aria-label="Note">
+          <div class="seg" role="group" aria-label="Day">
+            <button type="button" id="d-today" aria-pressed="true">Today</button>
+            <button type="button" id="d-yest" aria-pressed="false">Yesterday</button>
+          </div>
+        </div>
+        <div class="chips" id="chips"></div>
+        <p class="hint" id="chip-hint"></p>
+      </div>
+      <div class="card">
+        <div class="topline"><h2>Today</h2><span class="num" id="today-total"></span></div>
+        <div class="list" id="today-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-overview" hidden>
+    <div class="wrap" style="padding:0">
+      <div class="card">
+        <div class="ringrow">
+          <div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="var(--line)" stroke-width="12"/><circle id="ringarc" cx="60" cy="60" r="50" fill="none" stroke="var(--accent)" stroke-width="12" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16"/></svg><div class="lab num"><span id="ringpct">0%</span><small>of goal</small></div></div>
+          <div class="grow" style="flex:1;min-width:0"><h2 id="save-head"></h2><p class="hint" id="save-sub"></p></div>
+        </div>
+        <div class="kv num" id="save-kv"></div><p class="hint" id="month-saved"></p>
+      </div>
+      <div class="card"><div class="topline"><h2 id="bars-head">This month against targets</h2><span class="hint" id="pace-note"></span></div><div id="bars" style="display:flex;flex-direction:column;gap:14px"></div><p class="hint">The black marker shows where spending should be by today.</p></div>
+      <div class="card"><div class="topline"><h2>Last six pay weeks</h2><span class="hint num" id="wk-allow"></span></div><div class="weeks" id="weeks"></div><div class="wklabels" id="wklabels"></div><p class="hint">Dashed line is the weekly allowance.</p></div>
+      <div class="card"><h2>This pay week's entries</h2><div class="list" id="all-list"></div></div>
+    </div>
+  </section>
+
+  <section id="v-bills" hidden>
+    <div class="wrap" style="padding:0">
+      <div class="card"><h2 id="pay-head">Every payday</h2><p class="hint">Bills are monthly but pay is weekly, so each payday move one week's share of the bills into a separate bills account, and the savings on top. What stays in your main account is yours to spend.</p><p class="note" id="hold-note" hidden></p><div class="list" id="pay-list"></div></div>
+      <div class="card"><div class="topline"><h2 id="bill-head">Bills this month</h2><span class="pill" id="bill-count"></span></div><p class="hint">Tick each one when it has been paid. Tap a name to set its amount and due day.</p><div class="list" id="bill-list"></div></div>
+      <div class="card"><h2>Budget settings</h2><div class="grid2" id="settings"></div><p class="hint">Spending targets per month. The app works out the weekly share.</p><div class="grid2" id="targets"></div></div>
+      <div class="card"><h2>Account</h2><p class="hint" id="who"></p><div><button id="signout" class="switch" type="button">Sign out</button></div></div>
+    </div>
+  </section>
+
+  <section id="v-plan" hidden>
+    <div class="wrap" style="padding:0">
+      <div class="card"><h2 id="plan-head"></h2><div class="kv num" id="plan-kv"></div><p class="hint">Switch a cut on and its target drops everywhere in the app.</p></div>
+      <div class="card"><h2>Cuts with numbers</h2><div id="cuts"></div></div>
+      <div class="card"><h2>Worth checking, not counted yet</h2><div id="checks"></div></div>
+      <p class="hint" id="plan-foot"></p>
+    </div>
+  </section>
+</div>
+</main>
+<nav hidden><div>
+  <a href="#log" data-tab="log">Log</a>
+  <a href="#overview" data-tab="overview">Overview</a>
+  <a href="#bills" data-tab="bills">Bills</a>
+  <a href="#plan" data-tab="plan">Plan</a>
+</div></nav>
+<div id="toast" hidden role="status"><span id="toast-msg"></span><button type="button" id="toast-undo">Undo</button></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+"use strict";
+/* Savings tracker. Pay is weekly; bills and targets are monthly. All personal data lives in the database, none in this file. */
+const SB_URL="https://hzdehbeynbtlhssopcgl.supabase.co", SB_KEY="sb_publishable_loC4EI-YJQGzh-G-zuwzWA_vP_hgcUJ";
+const W=12/52; // one pay week's share of a monthly amount
+const DEFAULT={v:2,holdUntil:null,payDow:5,goal:0,weekNet:0,ayooto:false,cuts:{},
+  spend:[{id:"groceries",name:"Groceries",target:0},{id:"fuel",name:"Fuel",target:0},{id:"dining",name:"Dining out",target:0},{id:"clothes",name:"Clothes",target:0},{id:"fun",name:"Entertainment",target:0},{id:"other",name:"Other",target:0}],
+  bills:[]};
+
+/* ---------- state ---------- */
+let cfg=structuredClone(DEFAULT), plan={cuts:[],checks:[],checked:""}, expenses=[], weeks={}, months={}, sb=null, uid=null, openBill=null, logDay=0, lastAdded=null, pending=0, authMode="in";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>{const r=Math.round(n*100)/100;return (r<0?"-":"")+"£"+Math.abs(r).toLocaleString("en-GB",{minimumFractionDigits:Number.isInteger(r)?0:2,maximumFractionDigits:2})};
+const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const parse=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
+const day0=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
+const addDays=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const DAY=864e5, MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"], MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"], DOW=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const short=d=>d.getDate()+" "+MON[d.getMonth()];
+const plain=o=>JSON.parse(JSON.stringify(o));
+const CUTS=()=>plan.cuts||[], CHECKS=()=>plan.checks||[];
+function week(d){const t=day0(d),s=addDays(t,-((t.getDay()-cfg.payDow+7)%7));return{s,e:addDays(s,7),id:ymd(s)}}
+function eff(){const sp={},bl={};cfg.spend.forEach(c=>sp[c.id]=c.target);cfg.bills.forEach(b=>bl[b.id]=b.amt);
+  CUTS().forEach(c=>{if(!cfg.cuts[c.id])return;for(const k in (c.set.spend||{}))if(k in sp)sp[k]=Math.min(sp[k],c.set.spend[k]);for(const k in (c.set.bills||{}))if(k in bl)bl[k]=Math.min(bl[k],c.set.bills[k])});
+  return{sp,bl}}
+function cutSaving(c){let s=0;cfg.spend.forEach(x=>{const t=(c.set.spend||{})[x.id];if(t!=null)s+=Math.max(0,x.target-t)});cfg.bills.forEach(x=>{const t=(c.set.bills||{})[x.id];if(t!=null)s+=Math.max(0,x.amt-t)});return s}
+function calc(){
+  const now=new Date(),w=week(now),t=ymd(now),ym=t.slice(0,7),{sp,bl}=eff(),we=ymd(w.e);
+  const inW=expenses.filter(x=>x.d>=w.id&&x.d<we),inM=expenses.filter(x=>x.d.slice(0,7)===ym);
+  const byM={};inM.forEach(x=>{byM[x.c]=(byM[x.c]||0)+x.a});
+  let spentW=0,spentToday=0;inW.forEach(x=>{spentW+=x.a;if(x.d===t)spentToday+=x.a});
+  const varB=Object.values(sp).reduce((a,b)=>a+b,0),fixed=Object.values(bl).reduce((a,b)=>a+b,0);
+  const billsWk=fixed*W,wd=weeks[w.id]||{},allow=wd.allow!=null?wd.allow:varB*W;
+  const income=wd.income!=null?wd.income:cfg.weekNet;
+  const dayIdx=Math.round((day0(now)-w.s)/DAY),left=7-dayIdx;
+  const ay=cfg.ayooto?(bl.ayooto||0)*W:0;
+  const saving=income-billsWk-Math.max(allow,spentW)+ay,planned=income-billsWk-allow;
+  const perDay=(allow-(spentW-spentToday))/left;
+  let monthSaved=0;for(const id in weeks)if(id.slice(0,7)===ym&&weeks[id].saved!=null)monthSaved+=weeks[id].saved;
+  return{now,w,t,ym,sp,bl,inW,inM,byM,spentW,spentToday,varB,fixed,allow,billsWk,wd,income,dayIdx,left,ay,saving,planned,perDay,todayLeft:perDay-spentToday,goalW:cfg.goal*W,monthSaved,month:months[ym]||{paid:{}}}}
+
+/* ---------- storage ---------- */
+const q={};
+function status(s){$("#sync").textContent=s}
+function write(key,fn){pending++;status("Saving");q[key]=(q[key]||Promise.resolve()).then(fn).then(()=>{pending--;if(!pending)status("Synced")},e=>{pending--;status("Could not save. Check your connection.")})}
+const put=(coll,id,data)=>sb.from("docs").upsert({user_id:uid,coll,id,data:plain(data),updated_at:new Date().toISOString()},{onConflict:"user_id,coll,id"}).then(r=>{if(r.error)throw r.error});
+const del=(coll,id)=>sb.from("docs").delete().eq("coll",coll).eq("id",id).then(r=>{if(r.error)throw r.error});
+function cache(){try{localStorage.setItem("st-cache-"+uid,JSON.stringify({cfg,plan,expenses,weeks,months}))}catch(e){}}
+function saveCfg(){render();cache();write("cfg",()=>put("config","main",cfg))}
+function saveWeek(id){render();cache();write("w"+id,()=>put("weeks",id,Object.assign({s:id},weeks[id])))}
+function saveMonth(){render();cache();const ym=ymd(new Date()).slice(0,7);write("m"+ym,()=>put("months",ym,months[ym]))}
+function addExp(e){const id="e"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);lastAdded=id;expenses.unshift(Object.assign({id},e));render();cache();write("e"+id,()=>put("expenses",id,e))}
+function delExp(id){expenses=expenses.filter(x=>x.id!==id);render();cache();write("e"+id,()=>del("expenses",id))}
+function mergeCfg(d){d=d||{};const m=structuredClone(DEFAULT);["goal","ayooto","cuts","spend","bills","holdUntil","weekNet","payDow"].forEach(k=>{if(d[k]!=null)m[k]=d[k]});
+  if(!Array.isArray(m.spend)||!m.spend.length)m.spend=structuredClone(DEFAULT.spend);if(!Array.isArray(m.bills))m.bills=[];m.cuts=m.cuts||{};return m}
+function apply(rows,exps){
+  weeks={};months={};let gotCfg=false;
+  rows.forEach(r=>{const x=r.data||{};
+    if(r.coll==="config"&&r.id==="main"){cfg=mergeCfg(x);gotCfg=true}
+    else if(r.coll==="config"&&r.id==="plan")plan={cuts:x.cuts||[],checks:x.checks||[],checked:x.checked||""};
+    else if(r.coll==="weeks")weeks[r.id]={saved:x.saved==null?null:x.saved,pot:!!x.pot,income:x.income==null?null:x.income,allow:x.allow==null?null:x.allow};
+    else if(r.coll==="months")months[r.id]={paid:Object.assign({},x.paid)}});
+  expenses=exps.map(r=>Object.assign({id:r.id},r.data)).sort((a,b)=>(b.t||0)-(a.t||0));
+  return gotCfg}
+async function fetchAll(){
+  const cut=ymd(addDays(new Date(),-75));
+  const [a,b]=await Promise.all([sb.from("docs").select("coll,id,data").neq("coll","expenses"),sb.from("docs").select("id,data").eq("coll","expenses").gte("data->>d",cut)]);
+  if(a.error)throw a.error;if(b.error)throw b.error;return[a.data,b.data]}
+let loading=false;
+async function load(first){
+  if(loading||pending||!uid)return;loading=true;
+  try{let [rows,exps]=await fetchAll();
+    if(first&&!rows.length){const r=await sb.rpc("claim_seed");if(!r.error&&r.data>0)[rows,exps]=await fetchAll()}
+    if(!pending){apply(rows,exps);cache();render();status("Synced")}
+  }catch(e){status("Offline. Showing last saved data.")}
+  loading=false}
+
+/* ---------- sign-in ---------- */
+function showApp(on){$("#auth").hidden=on;$("#app").hidden=!on;$("nav").hidden=!on}
+function authMsg(t,bad){const m=$("#auth-msg");m.textContent=t;m.className="note"+(bad?" bad":"");m.hidden=!t}
+function setAuthMode(m){authMode=m;
+  $("#auth-title").textContent=m==="in"?"Sign in":m==="up"?"Create your account":m==="reset"?"Reset your password":"Choose a new password";
+  $("#auth-go").textContent=m==="in"?"Sign in":m==="up"?"Create account":m==="reset"?"Email me a reset link":"Save new password";
+  $("#f-email").hidden=m==="new";$("#f-pass").hidden=m==="reset";
+  $("#a-pass").autocomplete=m==="in"?"current-password":"new-password";
+  $("#auth-alt").innerHTML=m==="in"?'<button type="button" class="x" data-auth="up">Create an account</button><button type="button" class="x" data-auth="reset">Forgot password</button>':m==="new"?"":'<button type="button" class="x" data-auth="in">Back to sign in</button>'}
+async function authSubmit(){
+  const email=$("#a-email").value.trim(),pass=$("#a-pass").value,here=location.origin+location.pathname;
+  authMsg("Working...");$("#auth-go").disabled=true;let r;
+  try{
+    if(authMode==="in")r=await sb.auth.signInWithPassword({email,password:pass});
+    else if(authMode==="up"){if(pass.length<8)throw new Error("Use a password of at least 8 characters.");r=await sb.auth.signUp({email,password:pass,options:{emailRedirectTo:here}});if(!r.error&&!r.data.session){authMsg("Check your email and tap the confirmation link. Then come back here and sign in.");setAuthMode("in");$("#auth-go").disabled=false;return}}
+    else if(authMode==="reset"){r=await sb.auth.resetPasswordForEmail(email,{redirectTo:here});if(!r.error){authMsg("Check your email for the reset link.");$("#auth-go").disabled=false;return}}
+    else{if(pass.length<8)throw new Error("Use a password of at least 8 characters.");r=await sb.auth.updateUser({password:pass});if(!r.error){authMsg("");const s=await sb.auth.getSession();enter(s.data.session)}}
+    if(r&&r.error)throw r.error;authMsg("")
+  }catch(e){authMsg(e.message||"That did not work. Try again.",true)}
+  $("#auth-go").disabled=false}
+function enter(session){
+  if(!session){uid=null;showApp(false);setAuthMode("in");return}
+  if(uid===session.user.id)return;
+  uid=session.user.id;showApp(true);$("#who").textContent=session.user.email||"";
+  try{const c=JSON.parse(localStorage.getItem("st-cache-"+uid)||"null");if(c){cfg=mergeCfg(c.cfg);plan=c.plan||plan;expenses=c.expenses||[];weeks=c.weeks||{};months=c.months||{}}}catch(e){}
+  render();status("Loading");load(true)}
+function start(){
+  route();setAuthMode("in");
+  if(!window.supabase){showApp(false);authMsg("Could not load. Check your connection and reopen the app.",true);return}
+  sb=window.supabase.createClient(SB_URL,SB_KEY);
+  sb.auth.onAuthStateChange((ev,session)=>{setTimeout(()=>{if(ev==="PASSWORD_RECOVERY"){showApp(false);setAuthMode("new")}else if(ev==="SIGNED_OUT")enter(null);else if(session&&authMode!=="new")enter(session)},0)});
+  sb.auth.getSession().then(r=>{if(authMode!=="new")enter(r.data.session)});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden){render();load()}});
+  setInterval(()=>{if(!document.hidden)load()},60000)}
+
+/* ---------- render ---------- */
+function entryRows(list,showDay){if(!list.length)return'<p class="empty">Nothing logged yet.</p>';const names={};cfg.spend.forEach(c=>names[c.id]=c.name);
+  return list.map(x=>'<div class="row"><div class="grow"><div class="name">'+esc(names[x.c]||x.c)+(x.n?' <span class="meta">'+esc(x.n)+'</span>':'')+'</div>'+(showDay?'<div class="meta">'+short(parse(x.d))+'</div>':'')+'</div><span class="amt num">'+fmt(x.a)+'</span><button class="x" type="button" data-del="'+esc(x.id)+'">Remove</button></div>').join("")}
+function render(){
+  if(!uid)return;
+  const k=calc(),mName=MONTHS[k.now.getMonth()],month=k.month,payDay=DOW[cfg.payDow];
+  $("#cyc").textContent="Pay week "+short(k.w.s)+" to "+short(addDays(k.w.s,6))+" · day "+(k.dayIdx+1)+" of 7";
+  /* log */
+  const tl=$("#today-left");tl.textContent=fmt(Math.round(k.todayLeft));tl.classList.toggle("neg",k.todayLeft<0);
+  $("#today-sub").textContent=(k.todayLeft<0?"over for today. ":"left to spend today. ")+fmt(Math.round(k.allow-k.spentW))+" left this pay week, "+(k.left===1?"payday tomorrow.":k.left+" days to payday.");
+  $("#chips").innerHTML=cfg.spend.map(c=>'<button class="chip" type="button" data-cat="'+esc(c.id)+'">'+esc(c.name)+'<small class="num">'+fmt(Math.round((k.sp[c.id]||0)-(k.byM[c.id]||0)))+' left</small></button>').join("");
+  $("#chip-hint").textContent="Type the amount, tap a category. That saves it. Buttons show what is left for "+mName+".";
+  const td=k.inW.filter(x=>x.d===k.t);$("#today-total").textContent=fmt(k.spentToday);$("#today-list").innerHTML=entryRows(td,false);
+  const hold=!!cfg.holdUntil&&k.t<cfg.holdUntil,hd=hold?parse(cfg.holdUntil):null;
+  /* overview */
+  const pct=k.goalW>0?Math.max(0,Math.min(1,k.saving/k.goalW)):0;$("#ringarc").setAttribute("stroke-dashoffset",(314.16*(1-pct)).toFixed(1));$("#ringpct").textContent=Math.round(pct*100)+"%";
+  const gap=k.goalW-k.saving;
+  $("#save-head").textContent=gap<=0?"On course for "+fmt(Math.round(k.saving))+" saved this week":"On course to save "+fmt(Math.round(k.saving))+" this week";
+  $("#save-sub").textContent=gap<=0?"That meets the weekly goal of "+fmt(Math.round(k.goalW))+", which is "+fmt(cfg.goal)+" a month.":fmt(Math.round(gap))+" short of the weekly goal of "+fmt(Math.round(k.goalW))+", which is "+fmt(cfg.goal)+" a month. The Plan tab shows how to close it.";
+  $("#save-kv").innerHTML='<div><span>Take-home pay this week</span><span>'+fmt(k.income)+'</span></div><div><span>Set aside for monthly bills</span><span>'+fmt(-k.billsWk)+'</span></div><div><span>'+(k.spentW>k.allow?"Daily spending so far":"Daily spending allowance")+'</span><span>'+fmt(-Math.max(k.allow,k.spentW))+'</span></div>'+(k.ay?'<div><span>Ayooto counted as saving</span><span>'+fmt(k.ay)+'</span></div>':'')+'<div class="tot"><span>Saved this week</span><span>'+fmt(k.saving)+'</span></div>';
+  if(hold){const until=DOW[hd.getDay()]+" "+hd.getDate()+" "+MONTHS[hd.getMonth()];
+    $("#ringarc").setAttribute("stroke-dashoffset","314.16");$("#ringpct").textContent="0%";
+    $("#save-head").textContent="Catch-up: no savings this week";
+    $("#save-sub").textContent="This week's money is covering this month's bills. Saving starts on "+until+".";
+    $("#save-kv").innerHTML='<div><span>Spending allowance this week</span><span>'+fmt(k.allow)+'</span></div><div><span>Spent so far</span><span>'+fmt(-k.spentW)+'</span></div><div class="tot"><span>Left to spend this week</span><span>'+fmt(k.allow-k.spentW)+'</span></div>'}
+  $("#month-saved").textContent="Moved to savings in "+mName+" so far: "+fmt(k.monthSaved)+" of "+fmt(cfg.goal)+".";
+  const dim=new Date(k.now.getFullYear(),k.now.getMonth()+1,0).getDate(),frac=k.now.getDate()/dim;
+  $("#bars-head").textContent=mName+" against targets";$("#pace-note").textContent=Math.round(frac*100)+"% of month gone";
+  $("#bars").innerHTML=cfg.spend.map(c=>{const t=k.sp[c.id]||0,s=k.byM[c.id]||0;if(!t&&!s)return"";const r=t?s/t:2,cls=r>1?"bad":r>frac+0.1?"warn":"";return'<div class="bar"><div class="lbl"><span>'+esc(c.name)+(r>1?' <span class="pill bad">Over</span>':r>frac+0.1?' <span class="pill warn">Ahead of pace</span>':'')+'</span><span class="num">'+fmt(s)+' of '+fmt(t)+'</span></div><div class="trackwrap"><div class="track"><div class="fill '+cls+'" style="width:'+Math.min(100,r*100).toFixed(1)+'%"></div></div>'+(t?'<div class="pace" style="left:'+(frac*100).toFixed(1)+'%"></div>':'')+'</div></div>'}).join("")||'<p class="empty">Set your monthly targets on the Bills tab.</p>';
+  const wk=[];for(let i=5;i>=0;i--){const s=addDays(k.w.s,-7*i),a=ymd(s),b=ymd(addDays(s,7));wk.push({s,v:expenses.reduce((t,x)=>t+(x.d>=a&&x.d<b?x.a:0),0)})}
+  const max=Math.max(k.allow*1.25,...wk.map(x=>x.v),1);
+  $("#wk-allow").textContent=fmt(Math.round(k.allow))+" a week";
+  $("#weeks").innerHTML='<div class="allow" style="bottom:'+(k.allow/max*100).toFixed(1)+'%"></div>'+wk.map(x=>'<div class="wk"><span class="v num">'+fmt(Math.round(x.v))+'</span><div class="col '+(x.v>k.allow?"bad":"")+'" style="height:'+Math.max(2,x.v/max*78).toFixed(1)+'%"></div></div>').join("");
+  $("#wklabels").innerHTML=wk.map(x=>'<span>'+short(x.s)+'</span>').join("");
+  $("#all-list").innerHTML=entryRows(k.inW.slice().sort((a,b)=>b.d.localeCompare(a.d)||b.t-a.t),true);
+  /* payday jobs */
+  $("#pay-head").textContent="Every "+payDay;
+  $("#hold-note").hidden=!hold;if(hold)$("#hold-note").textContent="Catch-up: skip both transfers until "+DOW[hd.getDay()]+" "+hd.getDate()+" "+MONTHS[hd.getMonth()]+". Until then, pay this month's bills straight from your main account.";
+  const saveAmt=k.wd.saved!=null?k.wd.saved:Math.max(0,Math.floor(k.planned/10)*10),potAmt=Math.ceil(k.billsWk);
+  const jobPill=done=>hold&&!done?'<span class="pill mute">Skip until '+short(hd)+'</span>':done?'<span class="pill">Done</span>':k.dayIdx===0?'<span class="pill warn">Payday today</span>':'<span class="pill warn">Not done yet</span>';
+  $("#pay-list").innerHTML=[["save","Move to your savings account",saveAmt,k.wd.saved!=null],["pot","Move to your bills account",potAmt,!!k.wd.pot]].map(j=>'<div class="row"><button class="tick" type="button" aria-pressed="'+j[3]+'" aria-label="Mark done: '+j[1]+'" data-job="'+j[0]+'" data-amt="'+j[2]+'">'+(j[3]?"✓":"")+'</button><div class="grow"><div class="name">'+j[1]+'</div><div>'+jobPill(j[3])+'</div></div><span class="amt num">'+fmt(j[2])+'</span></div>').join("");
+  /* bills */
+  const rows=cfg.bills.map(b=>Object.assign({},b,{amt:k.bl[b.id]}));
+  const dueDate=b=>b.due==null?null:new Date(k.now.getFullYear(),k.now.getMonth(),b.due);
+  rows.sort((a,b)=>{const x=dueDate(a),y=dueDate(b);return(x?x.getTime():9e15)-(y?y.getTime():9e15)});
+  let paidN=0;
+  const billHtml=rows.map(b=>{const paid=!!month.paid[b.id];if(paid)paidN++;const dd=dueDate(b);let pill='<span class="pill mute">No due day set</span>';
+    if(paid)pill='<span class="pill">Paid</span>';else if(dd){const n=Math.round((dd-day0(k.now))/DAY);pill=n<0?'<span class="pill bad">'+(-n)+(n===-1?" day":" days")+' late</span>':n===0?'<span class="pill warn">Due today</span>':n<=3?'<span class="pill warn">Due in '+n+(n===1?" day":" days")+'</span>':'<span class="pill mute">Due '+short(dd)+'</span>'}
+    return'<div><div class="row"><button class="tick" type="button" aria-pressed="'+paid+'" aria-label="Mark '+esc(b.name)+' paid" data-pay="'+esc(b.id)+'">'+(paid?"✓":"")+'</button><button class="rowbtn" type="button" data-open="'+esc(b.id)+'"><div class="name">'+esc(b.name)+'</div><div>'+pill+'</div></button><span class="amt num">'+fmt(b.amt)+'</span></div>'+(openBill===b.id?'<div class="edit"><label class="field">Amount £<input id="ba-'+esc(b.id)+'" inputmode="decimal" data-bamt="'+esc(b.id)+'" value="'+(cfg.bills.find(x=>x.id===b.id).amt)+'"></label><label class="field">Due day of month<input id="bd-'+esc(b.id)+'" inputmode="numeric" data-bdue="'+esc(b.id)+'" value="'+(b.due==null?"":b.due)+'" placeholder="1 to 28"></label></div>':'')+'</div>'}).join("")||'<p class="empty">No bills yet.</p>';
+  if(!document.activeElement||!document.activeElement.closest("#bill-list .edit"))$("#bill-list").innerHTML=billHtml;
+  $("#bill-head").textContent="Bills for "+mName;$("#bill-count").textContent=paidN+" of "+rows.length+" paid";
+  if(!document.activeElement||!document.activeElement.closest("#settings,#targets")){
+    $("#settings").innerHTML='<label class="field">Usual weekly take-home £<input id="s-net" inputmode="decimal" value="'+cfg.weekNet+'"></label><label class="field">This week\'s pay if different £<input id="s-inc" inputmode="decimal" value="'+(k.wd.income!=null?k.wd.income:"")+'" placeholder="'+cfg.weekNet+'"></label><label class="field">This week\'s spending allowance if different £<input id="s-allow" inputmode="decimal" value="'+(k.wd.allow!=null?k.wd.allow:"")+'" placeholder="'+Math.round(k.varB*W)+'"></label><label class="field">Payday<select id="s-dow">'+DOW.map((d,i)=>'<option value="'+i+'"'+(i===cfg.payDow?" selected":"")+'>'+d+'</option>').join("")+'</select></label><label class="field">Monthly savings goal £<input id="s-goal" inputmode="decimal" value="'+cfg.goal+'"></label>';
+    $("#targets").innerHTML=cfg.spend.map(c=>'<label class="field">'+esc(c.name)+' £<input id="t-'+esc(c.id)+'" inputmode="decimal" data-target="'+esc(c.id)+'" value="'+c.target+'"></label>').join("")}
+  /* plan (monthly figures) */
+  const avg=cfg.weekNet*52/12,out=cfg.bills.reduce((a,b)=>a+b.amt,0)+cfg.spend.reduce((a,b)=>a+b.target,0),base=avg-out;
+  const on=CUTS().filter(c=>cfg.cuts[c.id]).reduce((a,c)=>a+cutSaving(c),0),avail=CUTS().reduce((a,c)=>a+cutSaving(c),0);
+  const ayBill=cfg.bills.find(b=>b.id==="ayooto"),ayAmt=ayBill?ayBill.amt:0,tot=base+on+(cfg.ayooto?ayAmt:0);
+  $("#plan-head").textContent=tot>=cfg.goal?"This plan reaches "+fmt(cfg.goal)+" a month":"This plan saves "+fmt(Math.round(tot))+" of "+fmt(cfg.goal)+" a month";
+  $("#plan-kv").innerHTML='<div><span>Average monthly take-home (52 paydays a year)</span><span>'+fmt(avg)+'</span></div><div><span>Bills and spending targets</span><span>'+fmt(-out)+'</span></div><div><span>Cuts switched on ('+fmt(avail)+' available)</span><span>'+fmt(on)+'</span></div>'+(ayBill?'<div><span>Ayooto counted as saving</span><span>'+fmt(cfg.ayooto?ayAmt:0)+'</span></div>':'')+'<div class="tot"><span>'+(tot>=cfg.goal?"Above goal by":"Still to find")+'</span><span>'+fmt(Math.abs(cfg.goal-tot))+'</span></div>';
+  const link=c=>c.src?'<a href="'+esc(c.src[1])+'" target="_blank" rel="noopener">'+esc(c.src[0])+'</a>':'';
+  $("#cuts").innerHTML=(ayBill?'<div class="cut"><div class="head"><h3>Is Ayooto a savings circle?</h3><button class="switch" type="button" aria-pressed="'+!!cfg.ayooto+'" id="ay">'+(cfg.ayooto?"Counted":"Count it")+'</button></div><p>If the '+fmt(ayAmt)+' a month comes back to you as a lump sum, it is already saving. Count it only if you bank the payout instead of spending it.</p></div>':'')+
+    CUTS().map(c=>'<div class="cut"><div class="head"><h3>'+esc(c.title)+' <span class="pill num">saves '+fmt(cutSaving(c))+'</span></h3><button class="switch" type="button" aria-pressed="'+!!cfg.cuts[c.id]+'" data-cut="'+esc(c.id)+'">'+(cfg.cuts[c.id]?"On":"Use this")+'</button></div><p><b>How:</b> '+esc(c.how)+'</p><p><b>What you give up:</b> '+esc(c.down)+'</p>'+link(c)+'</div>').join("")||'<p class="empty">No savings ideas loaded yet.</p>';
+  $("#checks").innerHTML=CHECKS().map(c=>'<div class="cut"><h3>'+esc(c.title)+'</h3><p>'+esc(c.body)+'</p>'+link(c)+'</div>').join("")||'<p class="empty">Nothing here yet.</p>';
+  $("#plan-foot").textContent=(plan.checked?"Prices checked "+plan.checked+". ":"")+"Savings are estimates from your own budget figures, not financial advice.";
+}
+
+/* ---------- events ---------- */
+function toast(msg,undo){$("#toast-msg").textContent=msg;$("#toast-undo").hidden=!undo;$("#toast").hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{$("#toast").hidden=true},5000)}
+const num=v=>{const n=parseFloat(String(v).replace(/[£,\s]/g,""));return Number.isFinite(n)?n:null};
+const wk0=()=>{const id=week(new Date()).id;if(!weeks[id])weeks[id]={saved:null,pot:false,income:null,allow:null};return id};
+const mo0=()=>{const ym=ymd(new Date()).slice(0,7);if(!months[ym])months[ym]={paid:{}};return months[ym]};
+document.addEventListener("click",e=>{
+  const t=e.target.closest("button,a");if(!t)return;
+  if(t.dataset.auth){authMsg("");setAuthMode(t.dataset.auth)}
+  else if(t.id==="signout"){sb.auth.signOut()}
+  else if(t.dataset.cat){const a=num($("#amt").value);if(a==null||a<=0){toast("Type an amount first.",false);$("#amt").focus();return}
+    const d=addDays(new Date(),-logDay);addExp({d:ymd(d),a:Math.round(a*100)/100,c:t.dataset.cat,n:$("#note").value.trim(),t:Date.now()});
+    $("#amt").value="";$("#note").value="";setDay(0);$("#amt").blur();toast("Saved "+fmt(a)+" to "+t.firstChild.textContent+".",true)}
+  else if(t.id==="toast-undo"){if(lastAdded){delExp(lastAdded);lastAdded=null}$("#toast").hidden=true}
+  else if(t.dataset.del)delExp(t.dataset.del);
+  else if(t.id==="d-today")setDay(0);else if(t.id==="d-yest")setDay(1);
+  else if(t.dataset.job){const id=wk0(),w=weeks[id];if(t.dataset.job==="save")w.saved=w.saved!=null?null:Number(t.dataset.amt);else w.pot=!w.pot;saveWeek(id)}
+  else if(t.dataset.pay){const m=mo0();m.paid[t.dataset.pay]=!m.paid[t.dataset.pay];saveMonth()}
+  else if(t.dataset.open){openBill=openBill===t.dataset.open?null:t.dataset.open;render()}
+  else if(t.dataset.cut){cfg.cuts[t.dataset.cut]=!cfg.cuts[t.dataset.cut];saveCfg()}
+  else if(t.id==="ay"){cfg.ayooto=!cfg.ayooto;saveCfg()}
+});
+document.addEventListener("submit",e=>{e.preventDefault();if(e.target.id==="auth-form")authSubmit()});
+document.addEventListener("change",e=>{const t=e.target,v=num(t.value);
+  if(t.dataset.bamt){const b=cfg.bills.find(x=>x.id===t.dataset.bamt);if(b&&v!=null&&v>=0){b.amt=v;saveCfg()}}
+  else if(t.dataset.bdue){const b=cfg.bills.find(x=>x.id===t.dataset.bdue);if(b){b.due=v!=null&&v>=1&&v<=28?Math.round(v):null;saveCfg()}}
+  else if(t.dataset.target){const c=cfg.spend.find(x=>x.id===t.dataset.target);if(c&&v!=null&&v>=0){c.target=v;t.blur();saveCfg()}}
+  else if(t.id==="s-net"&&v!=null&&v>=0){cfg.weekNet=v;t.blur();saveCfg()}
+  else if(t.id==="s-inc"){const id=wk0();weeks[id].income=v!=null&&v>=0?v:null;t.blur();saveWeek(id)}
+  else if(t.id==="s-allow"){const id=wk0();weeks[id].allow=v!=null&&v>=0?v:null;t.blur();saveWeek(id)}
+  else if(t.id==="s-dow"){cfg.payDow=Number(t.value);t.blur();saveCfg()}
+  else if(t.id==="s-goal"&&v!=null&&v>=0){cfg.goal=v;t.blur();saveCfg()}
+});
+function setDay(n){logDay=n;$("#d-today").setAttribute("aria-pressed",n===0);$("#d-yest").setAttribute("aria-pressed",n===1)}
+function route(){const h=(location.hash||"#log").slice(1),tab=["log","overview","bills","plan"].includes(h)?h:"log";
+  ["log","overview","bills","plan"].forEach(x=>{$("#v-"+x).hidden=x!==tab});document.querySelectorAll("nav a").forEach(a=>{if(a.dataset.tab===tab)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});$("main").scrollTop=0}
+window.addEventListener("hashchange",()=>{if(["#log","#overview","#bills","#plan",""].includes(location.hash))route()});
+start();
+</script>
+</body>
+</html>
